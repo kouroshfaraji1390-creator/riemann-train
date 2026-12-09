@@ -124,7 +124,7 @@ def main():
             lora_alpha=lora_cfg["alpha"],
             lora_dropout=lora_cfg["dropout"],
             target_modules=lora_cfg["target_modules"],
-            task_type="CAUSAL_LLM",
+            task_type="CAUSAL_LM",
         ),
     )
     model.print_trainable_parameters()
