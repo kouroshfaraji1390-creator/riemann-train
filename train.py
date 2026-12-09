@@ -137,6 +137,13 @@ def main():
     print(f"train examples: {len(ds)}  dropped(>{tr['max_len']} tok): "
           f"{ds.dropped}", flush=True)
 
+    # warmup_ratio is not accepted by the installed transformers
+    # (runs #3/#4: TrainingArguments rejects it), so convert it to
+    # warmup_steps, which every transformers version accepts.
+    _eff = tr.get("effective_batch", tr["per_device_batch"] * tr["grad_accum"])
+    _total_steps = max(1, (len(ds) * tr["epochs"] + _eff - 1) // _eff)
+    warmup_steps = int(_total_steps * tr.get("warmup_ratio", 0.0))
+
     targs = TrainingArguments(
         output_dir=args.out,
         per_device_train_batch_size=tr["per_device_batch"],
@@ -144,7 +151,7 @@ def main():
         num_train_epochs=tr["epochs"],
         learning_rate=tr["lr"],
         lr_scheduler_type=tr["scheduler"],
-        warmup_ratio=tr["warmup_ratio"],
+        warmup_steps=warmup_steps,
         max_grad_norm=tr["max_grad_norm"],
         logging_steps=5,
         save_strategy="no",
