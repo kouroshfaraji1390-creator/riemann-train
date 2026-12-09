@@ -1,0 +1,3 @@
+{"id": "fixed-mult", "question": "What is 1234 x 5678?", "expected": "7006652", "check": "exact-int"}
+{"id": "fixed-aime-sum", "question": "Find the sum of all positive integers less than 1000 that are multiples of 3 or 5.", "expected": "233168", "check": "exact-int"}
+{"id": "fixed-sqrt2-proof", "question": "Prove that the square root of 2 is irrational.", "expected": null, "check": "human-read"}
