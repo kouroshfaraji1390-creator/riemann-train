@@ -1,0 +1,92 @@
+# lean-check.yml — Riemann Lean 4 verification (Mathlib route)
+# DEPLOY TO: .github/workflows/lean-check.yml
+#   in kouroshfaraji1390-creator/riemann-train (public repo)
+# Triggered ONLY by the Riemann Worker (workflow_dispatch, needs a GitHub
+# PAT secret GITHUB_LEAN_PAT in the Worker). It compiles ONE submitted
+# Lean 4 proof with the full Mathlib environment.
+# The run conclusion IS the verdict: success = proved, anything else = not proved.
+# Cost: $0 — public repo, GitHub Actions minutes are free for public repos.
+# See worker/DEPLOY-lean.md for the full deploy checklist.
+name: Lean check (Riemann)
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: 'Lean 4 source to check (must contain one theorem/lemma)'
+        required: true
+        type: string
+      id:
+        description: 'Riemann check id (for tracing)'
+        required: true
+        type: string
+
+concurrency:
+  group: lean-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Lean + Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+          lake-package-directory: lean
+
+      - name: Write submitted proof
+        run: |
+          cat > Check.lean <<'RIEMANN_LEAN_EOF'
+          ${{ inputs.code }}
+          RIEMANN_LEAN_EOF
+          wc -l Check.lean
+
+      - name: Reject cheats before compiling
+        run: |
+          if grep -nE '\b(sorry|sorryAx|admit)\b|^[[:space:]]*axiom[[:space:]]|native_decide' Check.lean; then
+            echo '::error::forbidden construct (sorry/admit/axiom/native_decide)'
+            exit 1
+          fi
+          NAME=$(grep -oE '(theorem|lemma) [A-Za-z_][A-Za-z0-9_]*' Check.lean | head -1 | awk '{print $2}')
+          if [ -z "$NAME" ]; then
+            echo '::error::no theorem or lemma in submitted code'
+            exit 1
+          fi
+          echo "THEOREM_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "Checking theorem: $NAME"
+
+      - name: Resolve Mathlib + fetch prebuilt oleans
+        run: |
+          lake update
+          lake exe cache get
+
+      - name: Compile + axiom audit
+        run: |
+          echo "#print axioms $THEOREM_NAME" >> Check.lean
+          lake env lean Check.lean 2>&1 | tee check.log
+          python3 - <<'PYEOF'
+          import re, sys
+          log = open('check.log').read()
+          if 'sorryAx' in log:
+              print('::error::proof depends on sorryAx')
+              sys.exit(1)
+          m = re.search(r"depends on axioms: \[([^\]]*)\]", log)
+          if not m and 'does not depend on any axioms' not in log:
+              print('::error::axiom audit output missing')
+              sys.exit(1)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound', 'Lean.ofReduceBool'}
+          if m:
+              bad = [a.strip() for a in m.group(1).split(',') if a.strip() and a.strip() not in allowed]
+              if bad:
+                  print(f'::error::depends on disallowed axioms: {bad}')
+                  sys.exit(1)
+          print('Lean check passed.')
+          PYEOF
