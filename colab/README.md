@@ -34,8 +34,9 @@ python3 validate_colab.py     # must print 17/17 checks passed
 - **Dataset ready and verified:** `data/hard_100k.jsonl`, 100,000 lines,
   0 bad JSON, schema + counts + no-leakage checked by Mozi (see
   `data/hard_100k_stats.json`). It is 202 MB, so it is stored in the
-  repo as 3 parts (`data/hard_100k.part1/2/3.jsonl`); the notebook
-  reassembles them and asserts 100,000 lines.
+  repo as 12 chunks (`data/hard_100k.chunk01..chunk12.jsonl`, max
+  ~21.8 MB each — GitHub's web upload caps at 25 MB/file); the
+  notebook reassembles them and asserts 100,000 lines.
 - **v1 result (Actions CPU, run #5, 2026-12-09):** pipeline proven,
   train_loss 0.5369, but BASE 3/20 = TUNED 3/20 — v1 does NOT ship.
   The 100k stage is where a real accuracy jump is expected.

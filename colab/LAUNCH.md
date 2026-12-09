@@ -11,13 +11,14 @@ v1 does not ship); this stage is where a real accuracy jump is expected.
 
 ## 0. What must be true before launch
 
-- [ ] All 3 dataset parts are pushed to the public repo
+- [ ] All 12 dataset chunks are pushed to the public repo
       `kouroshfaraji1390-creator/riemann-train` (branch `main`):
-      `data/hard_100k.part1.jsonl`, `part2`, `part3` (33,334 + 33,334 +
-      33,332 lines = 100,000; ~73 + ~75 + ~54 MB). The merged file is
-      202 MB — over GitHub's 100 MB/file limit — so it is NEVER pushed
-      whole; the notebook reassembles the 3 parts and asserts 100,000
-      lines, failing fast if a part is missing.
+      `data/hard_100k.chunk01.jsonl` … `chunk12.jsonl` (8,334 lines
+      each, last 8,326; max ~21.8 MB; total 100,000 lines). The merged
+      file is 202 MB — GitHub's web upload caps at 25 MB/file (git push
+      allows 100 MB) — so it is NEVER pushed whole; the notebook
+      reassembles the 12 chunks and asserts 100,000 lines, failing
+      fast if a chunk is missing.
 - [ ] This notebook (`riemann-train-colab.ipynb`) is in the repo under
       `colab/` (pushed by the same browser route as the v1 files), OR
       uploaded to Google Drive and opened with Colab.
@@ -95,7 +96,7 @@ deciding whether the adapter ships.
 |---|---|---|
 | Env-check cell fails: "NO GPU ATTACHED" | Colab gave a CPU-only runtime | Runtime → Change runtime type → T4 GPU, Run all again. If it still fails, the free GPU pool is busy — retry in a few hours / early morning UTC. |
 | "You cannot currently connect to a GPU due to usage limits" | Free GPU allowance used up for now | Wait. Google does not say how long (users report a day to a few days). Do NOT use extra accounts to work around limits — the Colab FAQ forbids it. Fallback if this persists for days: report back; do NOT start a CPU run without a new decision. |
-| Reassembly assert fails (not 100,000 lines) | A dataset part is missing or truncated in the repo | Check the 3 part files are all present in the repo (`data/hard_100k.part1/2/3.jsonl`); re-push the bad part and Run all again. |
+| Reassembly assert fails (not 100,000 lines) | A dataset chunk is missing or truncated in the repo | Check the 12 chunk files are all present in the repo (`data/hard_100k.chunk01..chunk12.jsonl`); re-push the bad chunk and Run all again. |
 | `drive.mount()` times out | Drive hiccup / too many items in My Drive root | Retry the cell; keep the run folder small (few files, not thousands). |
 | Pip install fails | Transient network / version clash | Re-run the install cell; if a package pins a bad version, report the exact error. |
 | CUDA out of memory | Batch too big for this GPU | In CONFIG set `MAX_LEN = 768` (drops the longest items — the log reports how many) or edit `config-100k.json` per_device_batch 4 → 2, rebuild the notebook, relaunch. |
