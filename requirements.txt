@@ -1,0 +1,9 @@
+# Riemann training dependencies (CPU).
+# torch is installed separately from the PyTorch CPU index in train.yml;
+# this file exists so actions/setup-python's pip cache has a manifest,
+# and documents the plain-pip packages the workflow installs.
+transformers
+peft
+datasets
+accelerate
+jinja2
