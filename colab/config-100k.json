@@ -1,0 +1,50 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "base_model_license": "Apache-2.0",
+  "base_model_params_m": 1540,
+  "compute": "Google Colab FREE tier, T4 GPU (15 GB VRAM, not guaranteed; session max 12 h, idle timeout, no background execution). Single session expected to finish the run; checkpoints on Google Drive make a disconnect recoverable by re-running the notebook (resume auto).",
+  "dataset": "project-numina/NuminaMath-CoT + EleutherAI/hendrycks_math train L5 + NuminaMath-LEAN + miniF2F validation + Kourosh's SymPy-verified book items + self-generated SymPy/critic-verified traces from the live Riemann orchestrator (rejection sampling; unverified traces never enter), built into data/hard_100k.jsonl (target 100,000, every item with a verified answer; see hard_100k_stats.json) PLUS the same 500 GSM8K seed-42 examples as v1/v2 as replay (prevents forgetting basic format). Total ~100,500 examples. The hard-10k items are a SUBSET of this file (9,834 of them kept after dedup), NOT a prefix — do not assume line order matches hard_10k.jsonl.",
+  "dataset_notes": "hard_100k.jsonl records are {question, answer, source, verified_by, dataset, difficulty, gold} — train_colab.py converts them to the same chat format as v1/v2 (same SYSTEM_PROMPT, answers verbatim). The 'math' source partition of NuminaMath is EXCLUDED so no MATH problem can leak into the MATH-500 eval pool; MATH items come from the hendrycks_math TRAIN split level 5 only (MATH-500 is drawn from the test split). GSM8K eval-20 + fixed-3 files are byte-identical to v1/v2's.",
+  "eval": {
+    "fixed_questions": 3,
+    "gsm8k_test_n": 20,
+    "math500_n": 10
+  },
+  "eval_notes": "Ship-gate is GSM8K-20 accuracy (same file, same harness as v1/v2) + the 2 numeric fixed questions. MATH-500-10 is DIAGNOSTIC ONLY (n=10; file is optional — eval_colab.py skips it with a note if absent). A stage ships only if its measured GSM8K-20 beats the previous stage's measured GSM8K-20.",
+  "expected_time": "Training FLOPs ~8*N*tokens = 8*1.54e9*~52M tokens = ~6.4e17. On a free T4 (fp16, ~10-20 TFLOPS effective for small-model LoRA with grad checkpointing) -> ~9-18 h pure training compute, +~15 min GPU eval, +~10 min setup per session. Wall-clock: MULTIPLE Colab sessions over a few days (12 h session cap; checkpoints on Google Drive every 50 steps, resume auto on re-run). If Colab assigns no GPU on a day, retry at off-peak hours or the next day. No silent fallback to Actions CPU for the 100k run (that would be ~70 days).",
+  "honest_scope": "Data-scaling step (600 -> ~100,500 examples, hard/olympiad mix) on the same 1.5B base as v2. At this scale a real capability move on hard problems is expected (distillation evidence: 800k traces -> 1.5B at MATH-500 83.9%) — but the eval decides, not the hope: ships only if measured GSM8K-20 beats the previous stage. 7B+ still needs a bigger GPU than a free T4 can reliably give (see scaffold.md ladder).",
+  "lora": {
+    "alpha": 32,
+    "dropout": 0.05,
+    "r": 16,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "method": "LoRA SFT",
+  "run_name": "riemann-sft-100k-colab",
+  "training": {
+    "dtype": "fp16-on-T4 (auto: bf16 only if the GPU supports it; T4 has no native bf16)",
+    "effective_batch": 8,
+    "epochs": 1,
+    "grad_accum": 2,
+    "grad_checkpointing": true,
+    "lr": 0.0001,
+    "max_grad_norm": 1.0,
+    "max_len": 1024,
+    "per_device_batch": 4,
+    "save_steps": 50,
+    "save_strategy": "steps",
+    "save_total_limit": 3,
+    "scheduler": "cosine",
+    "seed": 42,
+    "warmup_ratio": 0.03
+  },
+  "why_this_size": "1.5B is the biggest model that trains comfortably on a free T4 (fp16 weights ~3 GB + LoRA optimizer ~0.2 GB + checkpointed activations — far under 15 GB VRAM) while keeping the SAME LoRA config and ship-gate as v2, so the 100k stage isolates the DATA scaling effect. 7B QLoRA fits a T4 in principle (~5 GB 4-bit) but needs its own config, its own eval care, and a much longer session — a later stage, not this one. Qwen2.5-3B was deliberately NOT chosen: research-only license, while 0.5B/1.5B are Apache-2.0."
+}
