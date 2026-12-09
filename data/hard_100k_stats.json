@@ -1,0 +1,123 @@
+{
+  "parts": {
+    "base-10k": {
+      "file": "hard_10k.jsonl",
+      "read": 10000,
+      "kept": 9834,
+      "dropped": {
+        "duplicate-problem": 166
+      }
+    },
+    "book-verified": {
+      "file": "user_questions_verified.jsonl",
+      "read": 41,
+      "kept": 41,
+      "dropped": {}
+    },
+    "rejection-sampled": {
+      "file": "rejection_sampled.jsonl",
+      "read": 29,
+      "kept": 29,
+      "dropped": {}
+    },
+    "public-chunk": {
+      "file": "hard_100k_public.jsonl",
+      "read": 50224,
+      "kept": 47694,
+      "dropped": {
+        "duplicate-problem": 2530
+      }
+    },
+    "topup-40k": {
+      "file": "hard_100k_topup.jsonl",
+      "read": 42844,
+      "kept": 42402,
+      "dropped": {
+        "duplicate-problem": 226,
+        "over-target-cut": 216
+      }
+    }
+  },
+  "total_kept": 100000,
+  "target": 100000,
+  "by_source": {
+    "numina-lean": 2992,
+    "minif2f-validation": 244,
+    "hendrycks_math-prealgebra-L5": 178,
+    "hendrycks_math-counting_and_probability-L5": 270,
+    "hendrycks_math-number_theory-L5": 258,
+    "hendrycks_math-geometry-L5": 356,
+    "hendrycks_math-intermediate_algebra-L5": 385,
+    "hendrycks_math-algebra-L5": 337,
+    "hendrycks_math-precalculus-L5": 118,
+    "numina-cn_k12": 39579,
+    "numina-olympiads": 44693,
+    "numina-aops_forum": 9396,
+    "numina-amc_aime": 880,
+    "book-p162-example39": 1,
+    "book-p162-example40": 1,
+    "book-p162-example41": 1,
+    "book-p162-example42": 1,
+    "book-p162-example43-verified-by-sympy": 1,
+    "book-p160-P1": 1,
+    "book-p160-P2": 1,
+    "book-p160-P3": 1,
+    "book-p160-P4": 1,
+    "book-p160-P5": 1,
+    "book-p160-P6": 1,
+    "book-p160-P7": 1,
+    "book-p160-P8": 1,
+    "book-p160-P9": 1,
+    "book-p160-P10": 1,
+    "book-p160-P11": 1,
+    "book-p160-P12": 1,
+    "book-p160-P13": 1,
+    "book-p165-P31": 1,
+    "book-p165-P32": 1,
+    "book-p165-P33": 1,
+    "book-p165-P34": 1,
+    "book-p165-P35": 1,
+    "book-p165-P36": 1,
+    "book-p165-P37": 1,
+    "book-p165-P38": 1,
+    "book-p165-P39": 1,
+    "book-p165-P40": 1,
+    "book-p165-P41": 1,
+    "book-p165-P42": 1,
+    "book-p165-P43": 1,
+    "mozi-M1": 1,
+    "mozi-M2": 1,
+    "mozi-M3": 1,
+    "mozi-M4": 1,
+    "mozi-M5": 1,
+    "mozi-M6": 1,
+    "mozi-M7": 1,
+    "mozi-M8": 1,
+    "mozi-M9": 1,
+    "mozi-M10": 1,
+    "self-generated/rejection-sampled": 29,
+    "minif2f-test": 244
+  },
+  "chars": {
+    "question": {
+      "mean": 268.2,
+      "p50": 220.0,
+      "p95": 596,
+      "max": 5083
+    },
+    "answer": {
+      "mean": 1554.5,
+      "p50": 1538.0,
+      "p95": 2842,
+      "max": 10243
+    },
+    "total": {
+      "mean": 1822.7,
+      "p50": 1802.5,
+      "p95": 3238,
+      "max": 10478,
+      "sum": 182273063
+    },
+    "estimated_tokens": 70648474
+  }
+}
