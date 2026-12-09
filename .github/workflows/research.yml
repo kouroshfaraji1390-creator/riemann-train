@@ -1,0 +1,83 @@
+name: Riemann Research (long-runner)
+
+# Multi-hour / multi-day research chain. One job runs up to 6 h (GitHub's
+# per-job cap); it paces itself to the daily free-minutes budget,
+# checkpoints after every round, and pushes research/<id>/result.json so
+# the frontend can poll it. A schedule trigger every 4 h resumes
+# unfinished chains from their checkpoints — a genuinely hard problem can
+# run for days with zero user intervention. Daily quota resets (00:00 UTC)
+# HELP: the chain spends a few hours of compute per day and waits out
+# quotas instead of burning retries.
+#
+# Free-tier facts (verified 2026-12-09): public repos on standard runners
+# are free and unlimited; the "2000 minutes/month" figure applies to
+# PRIVATE repos only. This repo is public, but the chain is still paced
+# conservatively (default 60 min/day) as if the budget applied.
+#
+# Lean: this job does NOT compile Lean locally (the leanprover/lean4
+# Docker image does not exist — verified against Docker Hub 2026-12-09;
+# a Mathlib build would take hours on first run). The Worker's in-loop
+# Lean gate (Godbolt core Lean, sync; Mathlib via the worker's own
+# lean-check.yml dispatch, async) is the verifier; the runner polls
+# /api/lean-status for pending Mathlib checks and feeds failures back.
+#
+# Concurrency: one job at a time (git pushes would collide otherwise).
+# The runner's scan mode still progresses up to 2 chains per scheduled
+# job, sequentially. POST /api/research-start refuses a 3rd concurrent
+# chain (RESEARCH_MAX_CONCURRENT = 2).
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Research id (e.g. r1a2b3c4) — from POST /api/research-start'
+        required: true
+        type: string
+      question:
+        description: 'The research question'
+        required: true
+        type: string
+      daily_budget_min:
+        description: 'Compute minutes per day for this research'
+        required: false
+        default: '60'
+        type: string
+      max_rounds:
+        description: 'Maximum rounds (1 round = 1 Worker call, up to 5 attempts)'
+        required: false
+        default: '100'
+        type: string
+  schedule:
+    - cron: '17 */4 * * *' # every 4 hours — resumes unfinished chains
+
+permissions:
+  contents: write
+
+concurrency:
+  group: riemann-research
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360 # GitHub's per-job cap; the runner stops itself earlier (JOB_WALL_CAP_MIN, default 300)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Configure git identity (research bot commits the checkpoints)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Run research (dispatched)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          WORKER_URL: https://riemann-solver.kourosh-faraji-1390.workers.dev
+        run: |
+          node research/run_research.mjs --id "${{ inputs.id }}" --question "${{ inputs.question }}" --daily-budget-min "${{ inputs.daily_budget_min }}" --max-rounds "${{ inputs.max_rounds }}"
+      - name: Resume research (scheduled)
+        if: github.event_name == 'schedule'
+        env:
+          WORKER_URL: https://riemann-solver.kourosh-faraji-1390.workers.dev
+        run: node research/run_research.mjs --scan
